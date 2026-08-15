@@ -1,0 +1,15 @@
+# 依赖
+node_modules/
+
+# 构建产物（不入库；npm/pnpm 发布时由 package.json 的 files 白名单显式纳入，
+# 不要删除该白名单——见 README 的「打包注意」）
+dist/
+lib/
+
+# 测试与打包杂项
+coverage/
+*.tgz
+*.log
+
+# 系统杂项
+.DS_Store

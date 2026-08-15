@@ -1,0 +1,6 @@
+# dsh-notif-demo bundle layer.
+# 挂载顺序无所谓：宿主插件通过 `inject: ['notificationFrame']` 等待框架服务。
+
+- insert:
+    - id: notif-demo
+      name: dsh-notif-demo

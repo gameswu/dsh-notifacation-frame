@@ -1,0 +1,31 @@
+{
+  "name": "dsh-notif-demo",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "gameswu",
+  "description": "Derived-plugin example for dsh-notifacation-frame: registers custom notification items with config fields parsed by the framework.",
+  "type": "module",
+  "main": "dist/plugin.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "dsh-notifacation-frame": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.2"
+  }
+}

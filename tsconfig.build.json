@@ -1,0 +1,11 @@
+{
+  "//": "Build emit for the shipped package: tsc compiles the host half (src minus src/client) to lib/ with JS + declarations side by side — tsc applies STANDARD decorator semantics for @Remote (dsh-typert-protocol's decorators are (method, context) standard decorators; a legacy transform would call them with the wrong convention). tsdown then bundles the client half to lib/client.js.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "lib"
+  },
+  "include": ["src"],
+  "exclude": ["src/client"]
+}

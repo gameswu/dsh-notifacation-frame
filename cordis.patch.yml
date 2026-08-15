@@ -1,0 +1,9 @@
+# dsh-notifacation-frame bundle layer — applied when a profile lists this bundle.
+# The row mounts the plugin package by name; config is validated against the
+# plugin's exported Config schema (logFile, historyLimit, systemCooldownMs,
+# webSocketPath).
+
+- insert:
+    - id: notifacation-frame
+      name: dsh-notifacation-frame
+      config: {}
