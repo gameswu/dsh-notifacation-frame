@@ -5,21 +5,22 @@ DSH 通知框架：统一管理通知事件，允许派生插件注册自己的�
 ## 功能
 
 - **统一通知事件管理**：所有通知项（内置 + 派生插件）走同一注册表、同一配置模型、同一投递管线（通道分发 + 历史环形缓冲）。
-- **设置页配置卡片**：Settings → 通知 页为每个通知项渲染一张卡片——启用开关、通道复选（网页内提示 / 系统通知 / 日志）、由字段元数据驱动的派生插件配置项、测试按钮、最近通知历史。修改热生效，无需重启。
+- **设置页配置卡片**：Settings → 通知 页为每个通知项渲染一张卡片——启用开关、通道复选（网页内提示 / 系统通知 / 日志）、音效选择（内置合成音效 / 自定义 URL + 试听）、由字段元数据驱动的派生插件配置项、测试按钮、最近通知历史。修改热生效，无需重启。
+- **自定义音效**：每个通知项可独立配置音效——内置 4 种简短合成音效（叮 / 啵 / 钟声 / 警报，Web Audio 实时合成、零资源文件）或自定义音频 URL；通知横幅出现时播放，测试按钮可试听。
 - **派生插件支持**：派生插件只需 `inject: ['notificationFrame']` 并调用 `ctx.notificationFrame.register(definition)`；`definition.fields` 声明的配置项由框架解析、校验、补默认后经 `env.config` 传入，配置修改时框架自动重激活（先 dispose 旧 setup，再以新配置重跑）。详见 [派生插件开发指南](docs/derived-plugins.md) 与 [examples/dsh-notif-demo](examples/dsh-notif-demo)。
-- **页内 toast + 系统通知 + 日志**：host 经 WebSocket 推送通知到浏览器（右上角 toast 栈，点击可跳转会话）；Windows / Linux / macOS 系统通知尽力而为（带冷却防刷屏）；可选通知日志文件。
+- **页内 toast + 系统通知 + 日志**：host 经 WebSocket 推送通知到浏览器（DSH 原生 Toast 横幅，逐条队列展示）；Windows / Linux / macOS 系统通知尽力而为（带冷却防刷屏）；可选通知日志文件。
 
 ### 内置通知项
 
-| 通知项 | 事件 | 默认通道 | 默认状态 |
-|---|---|---|---|
-| `session-complete` | 会话 agent 完成任务（`agent/status` running→idle，可只通知顶层会话） | web | 开 |
-| `ask-user-question` | agent 调用询问问题工具（`tools/result`，工具名过滤，正文可带问题） | web + system | 开 |
-| `process-crash` | dsh 进程意外中止（`uncaughtException` / `unhandledRejection` / 非零退出码） | system + log | 开 |
-| `agent-error` | agent 的 step/turn 报错（`agent/error`） | web + log | 开 |
-| `agent-loop-config-start-failed` | 声明式 agent 启动失败 | web + system | 开 |
-| `tool-error` | 工具调用失败（`tools/result` isError，可按名单排除噪声工具） | web | **关**（工具失败通常由模型自愈，按需开启） |
-| `dsh-update` | dsh 包新版本检查（npm registry dist-tags 对比本机安装版本，启动 + 每 24h 周期） | web + system | 开 |
+| 通知项 | 事件 | 默认通道 | 默认音效 | 默认状态 |
+|---|---|---|---|---|
+| `session-complete` | 会话 agent 完成任务（`agent/status` running→idle，可只通知顶层会话） | web | 钟声 | 开 |
+| `ask-user-question` | agent 调用询问问题工具（`tools/result`，工具名过滤，正文可带问题） | web + system | 叮 | 开 |
+| `process-crash` | dsh 进程意外中止（`uncaughtException` / `unhandledRejection` / 非零退出码） | system + log | 警报 | 开 |
+| `agent-error` | agent 的 step/turn 报错（`agent/error`） | web + log | 警报 | 开 |
+| `agent-loop-config-start-failed` | 声明式 agent 启动失败 | web + system | 警报 | 开 |
+| `tool-error` | 工具调用失败（`tools/result` isError，可按名单排除噪声工具） | web | 啵 | **关**（工具失败通常由模型自愈，按需开启） |
+| `dsh-update` | dsh 包新版本检查（npm registry dist-tags 对比本机安装版本，启动 + 每 24h 周期） | web + system | 叮 | 开 |
 
 报错事件的选择理由：`agent/error`、`agent-loop/config-start-failed` 直接影响任务成败，默认通知；`tool-error` 高频且模型通常自动重试，默认关闭；`agent/request-error`（单次请求失败、会重试）过于嘈杂，不接入。
 
@@ -55,15 +56,23 @@ profile 自己的 `cordis.patch.yml` 是**覆盖层**，不是挂载行——只
 
 | 配置项 | 位置 | 默认 | 说明 |
 |---|---|---|---|
-| 各通知项开关 / 通道 / 派生字段 | Settings → 通知 页卡片 | 见内置表 | 热生效，写入用户设置层 |
+| 各通知项开关 / 通道 / 音效 / 派生字段 | Settings → 通知 页卡片 | 见内置表 | 热生效，写入用户设置层 |
 | `logFile` | 组合行 config | `''` | 通知日志文件（`''` = 仅控制台） |
 | `historyLimit` | 组合行 config | 100 | 内存历史环形缓冲长度 |
 | `systemCooldownMs` | 组合行 config | 5000 | 系统通知冷却（防刷屏） |
 | `systemTimeoutMs` | 组合行 config | 8000 | 系统通知气泡展示时长 |
 | `webSocketPath` | 组合行 config | `/notification-frame/ws` | host→client 推送路径 |
 
+### 音效
+
+每张通知卡片带音效选择：`静音`（默认）/ `叮`（双音提示）/ `啵`（短促提示）/
+`钟声`（三音上行）/ `警报`（双短警告）/ `自定义 URL`（音频文件，如
+`https://…/sound.mp3`）。内置预设由客户端 Web Audio API 实时合成，无资源文件；
+卡片上的「试听」按钮即时预览，通知横幅出现时按该项配置播放。自动播放策略下
+AudioContext 可能被浏览器挂起，首次手势后自动恢复；播放失败静默，不影响通知。
+
 组合行 `config.*` 是框架级 base 层；各通知项的用户配置存在 settings 命名空间
-`dsh-notifacation-frame`（`{ items: { [id]: { enabled, channels, options } } }`），
+`dsh-notifacation-frame`（`{ items: { [id]: { enabled, channels, options, sound, soundUrl } } }`），
 设置卡片经 Host 的 fenced JSON 路由 `/notification-frame/api` 读写（与
 dsh-plugin-vscode-sidebar 的 `/sidebar/api` 同款通道：POST + `{ok, value|error}`
 信封，信任栅栏与 /api 网关同源）。
@@ -128,7 +137,9 @@ dsh-notifacation-frame/
 │   │   ├── trust-fence.ts  # WS/API 信任栅栏（回环 / --trusted-host）
 │   │   └── types.ts        # 宿主结构类型 + ctx.notificationFrame 增广
 │   └── client/
-│       └── entry.ts        # 设置页卡片（settings.section）+ toast 栈（shell.overlay）+ WS 客户端
+│       ├── entry.ts        # 设置页卡片（settings.section）+ Toast 横幅 + WS 客户端 + 导航图标覆盖
+│       ├── sounds.ts       # 内置音效合成（Web Audio，零资源文件）与自定义 URL 播放
+│       └── vendor.d.ts     # *.svg?raw 模块声明
 ├── examples/
 │   └── dsh-notif-demo/     # 派生插件完整示例（可独立安装）
 ├── docs/

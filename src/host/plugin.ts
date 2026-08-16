@@ -114,13 +114,16 @@ export function resolveConfig(config: Config | undefined): ResolvedConfig {
 const SETTINGS_NS = settingsNamespace('dsh-notifacation-frame')
 
 /** settings 命名空间 schema：每个通知项的 blob 是开放结构（enabled /
- *  channels / options），options 内部是完全开放的 JSON——派生插件自己的
- *  字段不进框架 schema，由注册表按各自 fields 元数据解析校验。 */
+ *  channels / options / sound / soundUrl），options 内部是完全开放的
+ *  JSON——派生插件自己的字段不进框架 schema，由注册表按各自 fields
+ *  元数据解析校验。 */
 const SettingsSchema = z.object({
   items: z.dict(z.object({
     enabled: z.boolean().default(true),
     channels: z.array(z.string()).default([]),
     options: z.dict(z.any()).default({}),
+    sound: z.string().default('none'),
+    soundUrl: z.string().default(''),
   })).default({}),
 })
 

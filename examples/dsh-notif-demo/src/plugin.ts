@@ -59,6 +59,7 @@ const turnCounter: NotifierDefinition = {
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web', 'log'],
   defaultEnabled: true,
+  defaultSound: 'ding',
   fields: [
     {
       key: 'notifyEvery',

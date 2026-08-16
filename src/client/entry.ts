@@ -24,13 +24,15 @@ import {
   type StateDotState,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import bellSvg from '../../assets/icons/bell-outline-16.svg?raw'
-import type {
-  NotificationChannel,
-  NotifierField,
-  NotifierItemView,
-  NotificationRecord,
-  NotificationSeverity,
+import {
+  SOUND_PRESETS,
+  type NotificationChannel,
+  type NotifierField,
+  type NotifierItemView,
+  type NotificationRecord,
+  type NotificationSeverity,
 } from '../shared.js'
+import { playSound } from './sounds.js'
 
 /** Cordis context subset the plugin face needs. */
 interface PluginCtx {
@@ -307,6 +309,12 @@ function ToastQueue(props: { feed: Feed }) {
     })
   }, [active, queue])
 
+  // 横幅出现时播放该通知项配置的音效（静音项不带 sound，跳过）。
+  useEffect(() => {
+    if (active === null || active.record.sound === undefined) return
+    playSound(active.record.sound.preset, active.record.sound.url)
+  }, [active])
+
   if (active === null) return null
   const { record, show } = active
   const text = record.body !== undefined && record.body !== ''
@@ -413,6 +421,24 @@ function FieldInput(props: {
   )
 }
 
+// ── 自定义音效 URL 输入（草稿态 + blur 提交，同 FieldInput 模式）─────────
+
+function SoundUrlInput(props: {
+  value: string
+  onCommit: (next: string) => void
+}) {
+  const [draft, setDraft] = useState<string>(props.value)
+  return h(Input, {
+    type: 'text',
+    value: draft,
+    placeholder: '音效文件 URL（.mp3 / .wav / .ogg）',
+    onChange: (event: { target: { value: string } }) => setDraft(event.target.value),
+    onBlur: () => {
+      if (draft !== props.value) props.onCommit(draft.trim())
+    },
+  })
+}
+
 // ── 单个通知项的配置卡片 ─────────────────────────────────────────────────
 
 function ItemCard(props: {
@@ -428,6 +454,8 @@ function ItemCard(props: {
       enabled: patch.enabled ?? config.enabled,
       channels: patch.channels ?? config.channels,
       options: patch.options ?? config.options,
+      sound: patch.sound ?? config.sound,
+      soundUrl: patch.soundUrl ?? config.soundUrl,
     })
   }
 
@@ -472,6 +500,33 @@ function ItemCard(props: {
           onClick: () => toggleChannel(channel),
         }, CHANNEL_LABEL[channel] ?? channel),
       ),
+    ),
+    h(
+      'div',
+      { className: 'nf-row' },
+      h('span', { className: 'nf-label' }, '音效'),
+      h(
+        'select',
+        {
+          className: 'nf-select',
+          value: config.sound,
+          onChange: (event: { target: { value: string } }) => setBlob({ sound: event.target.value }),
+        },
+        SOUND_PRESETS.map((preset) =>
+          h('option', { key: preset.id, value: preset.id }, preset.label),
+        ),
+      ),
+      config.sound === 'custom'
+        ? h(SoundUrlInput, {
+            value: config.soundUrl,
+            onCommit: (next) => setBlob({ soundUrl: next }),
+          })
+        : null,
+      h(Button, {
+        variant: 'ghost',
+        size: 'sm',
+        onClick: () => playSound(config.sound, config.soundUrl),
+      }, '试听'),
     ),
     item.fields.length > 0
       ? h(

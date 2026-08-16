@@ -18,6 +18,30 @@ export type NotificationChannel = 'web' | 'system' | 'log'
 /** 全部通道（配置校验用的白名单）。 */
 export const ALL_CHANNELS: readonly NotificationChannel[] = ['web', 'system', 'log']
 
+/**
+ * 内置音效预设（客户端 Web Audio 合成，无资源文件）：
+ * none = 静音（默认），ding/pop/chime/alert = 简短合成提示音。
+ * custom = 自定义音频文件 URL（soundUrl）。
+ */
+export interface SoundPreset {
+  id: string
+  label: string
+}
+
+export const SOUND_PRESETS: readonly SoundPreset[] = [
+  { id: 'none', label: '静音' },
+  { id: 'ding', label: '叮（双音提示）' },
+  { id: 'pop', label: '啵（短促提示）' },
+  { id: 'chime', label: '钟声（三音上行）' },
+  { id: 'alert', label: '警报（双短警告）' },
+  { id: 'custom', label: '自定义 URL' },
+]
+
+/** 判断一个原始值是否为合法音效预设 id。 */
+export function isSoundPreset(value: unknown): value is string {
+  return typeof value === 'string' && SOUND_PRESETS.some((preset) => preset.id === value)
+}
+
 /** 一条已经确定要投递的通知记录（纯 JSON，可跨进程/跨线缆）。 */
 export interface NotificationRecord {
   /** 通知实例 id（框架生成）。 */
@@ -33,6 +57,11 @@ export interface NotificationRecord {
   at: number
   /** 附加的标量元数据（如工具名、退出码）。 */
   meta?: Record<string, unknown>
+  /** 生效音效（静音时不携带）。 */
+  sound?: {
+    preset: string
+    url?: string
+  }
 }
 
 /**
@@ -81,6 +110,8 @@ export interface NotifierDefinition {
   defaultChannels: NotificationChannel[]
   /** 未配置时该项默认是否启用（缺省 true；内置的 tool-error 等默认关闭）。 */
   defaultEnabled?: boolean
+  /** 未配置时该项的默认音效预设（缺省 'none' 静音；非法值回落静音）。 */
+  defaultSound?: string
   /** 派生插件的配置项元数据（驱动设置卡片与校验）。 */
   fields?: NotifierField[]
   /**
@@ -97,6 +128,10 @@ export interface NotifierConfigBlob {
   channels?: NotificationChannel[]
   /** 派生插件自己的配置项（原始 JSON 值，注册时经 parseOptions 解析）。 */
   options?: Record<string, unknown>
+  /** 音效预设 id（内置 + 'custom'；缺省 'none'）。 */
+  sound?: string
+  /** 自定义音效 URL（仅 sound === 'custom' 时生效）。 */
+  soundUrl?: string
 }
 
 /** 设置卡片渲染用的通知项视图（目录 + 当前生效配置）。 */
@@ -112,11 +147,15 @@ export interface NotifierItemView {
   source: 'builtin' | 'plugin'
   /** setup 最近一次激活失败的错误信息（卡片显示为警告）。 */
   setupError?: string
-  /** 当前生效配置（enabled / channels / options 解析后的值）。 */
+  /** 当前生效配置（enabled / channels / options / sound 解析后的值）。 */
   config: {
     enabled: boolean
     channels: NotificationChannel[]
     options: Record<string, unknown>
+    /** 生效音效预设 id。 */
+    sound: string
+    /** 自定义音效 URL（sound !== 'custom' 时恒为空串）。 */
+    soundUrl: string
   }
 }
 
@@ -214,10 +253,15 @@ export function normalizeChannels(raw: unknown, fallback: readonly NotificationC
 /** 把设置文档里的 blob 规范化成通知项视图的生效配置。 */
 export function resolveBlob(def: NotifierDefinition, blob: unknown): NotifierItemView['config'] {
   const record = isObject(blob) ? blob : {}
+  const fallbackSound = isSoundPreset(def.defaultSound) ? def.defaultSound : 'none'
+  const sound = isSoundPreset(record.sound) ? record.sound : fallbackSound
+  const soundUrl = sound === 'custom' && typeof record.soundUrl === 'string' ? record.soundUrl : ''
   return {
     enabled: typeof record.enabled === 'boolean' ? record.enabled : (def.defaultEnabled ?? true),
     channels: normalizeChannels(record.channels, def.defaultChannels),
     options: parseOptions(def, record.options),
+    sound,
+    soundUrl,
   }
 }
 
@@ -229,7 +273,16 @@ export function makeRecord(payload: {
   body?: string
   sessionId?: string
   meta?: Record<string, unknown>
+  sound?: { preset: string; url?: string }
 }): NotificationRecord {
+  const sound = payload.sound !== undefined && isSoundPreset(payload.sound.preset) && payload.sound.preset !== 'none'
+    ? {
+        preset: payload.sound.preset,
+        url: payload.sound.preset === 'custom' && typeof payload.sound.url === 'string' && payload.sound.url !== ''
+          ? payload.sound.url
+          : undefined,
+      }
+    : undefined
   return {
     id: `nf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     itemId: payload.itemId,
@@ -239,5 +292,6 @@ export function makeRecord(payload: {
     sessionId: payload.sessionId,
     at: Date.now(),
     meta: payload.meta,
+    sound,
   }
 }

@@ -61,6 +61,7 @@ const sessionComplete: NotifierDefinition = {
   severity: 'success',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web'],
+  defaultSound: 'chime',
   fields: [
     {
       key: 'rootsOnly',
@@ -120,6 +121,7 @@ const askUserQuestion: NotifierDefinition = {
   severity: 'warning',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web', 'system'],
+  defaultSound: 'ding',
   fields: [
     {
       key: 'showQuestion',
@@ -183,6 +185,7 @@ const processCrash: NotifierDefinition = {
   severity: 'error',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['system', 'log'],
+  defaultSound: 'alert',
   fields: [
     {
       key: 'includeUnhandledRejections',
@@ -268,6 +271,7 @@ const agentError: NotifierDefinition = {
   severity: 'error',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web', 'log'],
+  defaultSound: 'alert',
   setup(env) {
     const ctx = ctxOf(env)
     const off = ctx.on('agent/error', ((payload: {
@@ -300,6 +304,7 @@ const agentLoopConfigStartFailed: NotifierDefinition = {
   severity: 'error',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web', 'system'],
+  defaultSound: 'alert',
   setup(env) {
     const ctx = ctxOf(env)
     const off = ctx.on('agent-loop/config-start-failed', ((payload: {
@@ -328,6 +333,7 @@ const toolError: NotifierDefinition = {
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web'],
   defaultEnabled: false,
+  defaultSound: 'pop',
   fields: [
     {
       key: 'excludeNames',
@@ -374,6 +380,7 @@ const dshUpdate: NotifierDefinition = {
   severity: 'info',
   channels: ['web', 'system', 'log'],
   defaultChannels: ['web', 'system'],
+  defaultSound: 'ding',
   fields: [
     {
       key: 'packageName',

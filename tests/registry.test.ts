@@ -113,9 +113,55 @@ describe('NotificationRegistry', () => {
     await registry.updateItem('demo', { enabled: true, channels: ['web', 'log'], options: { n: 4 } })
     expect(events).toEqual(['dispose', 'setup:4'])
     expect(settings.read()).toEqual({
-      demo: { enabled: true, channels: ['web', 'log'], options: { greet: 'hello', n: 4 } },
+      demo: {
+        enabled: true,
+        channels: ['web', 'log'],
+        options: { greet: 'hello', n: 4 },
+        sound: 'none',
+        soundUrl: '',
+      },
     })
     expect(registry.list()[0]?.config.options).toEqual({ greet: 'hello', n: 4 })
+  })
+
+  it('updateItem 持久化音效配置并热生效', async () => {
+    const hub = makeHub()
+    const settings = makeSettings()
+    const registry = new NotificationRegistry({ hub, settings: settings.face })
+    registry.register(makeDef())
+    await registry.updateItem('demo', { sound: 'custom', soundUrl: 'https://x/a.mp3' })
+    expect(settings.read()).toEqual({
+      demo: {
+        enabled: true,
+        channels: ['web'],
+        options: { greet: 'hello', n: 1 },
+        sound: 'custom',
+        soundUrl: 'https://x/a.mp3',
+      },
+    })
+    expect(registry.list()[0]?.config.sound).toBe('custom')
+    expect(registry.list()[0]?.config.soundUrl).toBe('https://x/a.mp3')
+  })
+
+  it('emit 把生效音效附着到通知记录；静音不携带', () => {
+    const hub = makeHub()
+    const settings = makeSettings({ demo: { sound: 'ding', soundUrl: 'https://x/ignored.mp3' } })
+    const registry = new NotificationRegistry({ hub, settings: settings.face })
+    registry.register(makeDef({
+      setup(env) {
+        env.notify({ title: 'with-sound' })
+      },
+    }))
+    expect(hub.delivered[0]?.record.sound).toEqual({ preset: 'ding' })
+
+    const hub2 = makeHub()
+    const registry2 = new NotificationRegistry({ hub: hub2 })
+    registry2.register(makeDef({
+      setup(env) {
+        env.notify({ title: 'silent' })
+      },
+    }))
+    expect(hub2.delivered[0]?.record.sound).toBeUndefined()
   })
 
   it('updateItem 拒绝未知 id', async () => {
@@ -155,6 +201,15 @@ describe('NotificationRegistry', () => {
     expect(hub.delivered).toHaveLength(1)
     expect(hub.delivered[0]?.channels).toEqual(['log'])
     expect(hub.delivered[0]?.record.title).toContain('测试通知')
+  })
+
+  it('test() 附着该项的生效音效', () => {
+    const hub = makeHub()
+    const settings = makeSettings({ demo: { sound: 'chime' } })
+    const registry = new NotificationRegistry({ hub, settings: settings.face })
+    registry.register(makeDef())
+    registry.test('demo')
+    expect(hub.delivered[0]?.record.sound).toEqual({ preset: 'chime' })
   })
 
   it('dispatch 旁路通知项开关直接投递', () => {

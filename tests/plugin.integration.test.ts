@@ -227,10 +227,10 @@ describe('插件入口集成（apply 全生命周期）', () => {
     const items = (catalog.json.value as { items: Array<{ id: string }> }).items
     expect(items.map((entry) => entry.id)).toContain('session-complete')
 
-    // setItem：写入并热生效 + 持久化到 settings 文档。
+    // setItem：写入并热生效 + 持久化到 settings 文档（含音效字段）。
     const setResult = await callApi(ctx, 'setItem', {
       id: 'tool-error',
-      blob: { enabled: true, channels: ['web'], options: { excludeNames: 'bash' } },
+      blob: { enabled: true, channels: ['web'], options: { excludeNames: 'bash' }, sound: 'ding' },
     })
     expect(setResult.status).toBe(200)
     expect(setResult.json.ok).toBe(true)
@@ -238,6 +238,8 @@ describe('插件入口集成（apply 全生命周期）', () => {
       enabled: true,
       channels: ['web'],
       options: { excludeNames: 'bash' },
+      sound: 'ding',
+      soundUrl: '',
     })
 
     // history：事件经配置投递后可读。

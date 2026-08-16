@@ -175,6 +175,7 @@ export class NotificationRegistry implements NotificationFrameService {
       body: payload.body,
       sessionId: payload.sessionId,
       meta: payload.meta,
+      sound: { preset: item.config.sound, url: item.config.soundUrl },
     })
     this.opts.hub.deliver(record, item.config.channels)
   }
@@ -215,6 +216,7 @@ export class NotificationRegistry implements NotificationFrameService {
       severity: item.def.severity,
       title: `测试通知 · ${item.def.title}`,
       body: '如果你能看到这条消息，说明该项的通道配置生效。',
+      sound: { preset: item.config.sound, url: item.config.soundUrl },
     })
     const channels = item.config.channels.length > 0 ? item.config.channels : (['log'] as const)
     this.opts.hub.deliver(record, channels)
@@ -239,6 +241,8 @@ export class NotificationRegistry implements NotificationFrameService {
           enabled: item.config.enabled,
           channels: [...item.config.channels],
           options: { ...item.config.options },
+          sound: item.config.sound,
+          soundUrl: item.config.soundUrl,
         },
       })
     }
@@ -264,12 +268,14 @@ export class NotificationRegistry implements NotificationFrameService {
         enabled: next.enabled,
         channels: [...next.channels],
         options: { ...next.options },
+        sound: next.sound,
+        soundUrl: next.soundUrl,
       }
       await this.opts.settings.persistItems(items)
     }
     this.activate(id, item)
     this.opts.onCatalogChanged?.()
-    this.log(`[dsh-notifacation-frame] notifier "${id}" config updated: ${JSON.stringify({ enabled: next.enabled, channels: next.channels })}`)
+    this.log(`[dsh-notifacation-frame] notifier "${id}" config updated: ${JSON.stringify({ enabled: next.enabled, channels: next.channels, sound: next.sound })}`)
   }
 
   /** 设置文档变化（外部编辑 / 其他写入方）时整体刷新。 */
@@ -281,6 +287,8 @@ export class NotificationRegistry implements NotificationFrameService {
         && next.channels.length === item.config.channels.length
         && next.channels.every((channel, index) => channel === item.config.channels[index])
         && JSON.stringify(next.options) === JSON.stringify(item.config.options)
+        && next.sound === item.config.sound
+        && next.soundUrl === item.config.soundUrl
       if (same) continue
       item.config = next
       this.activate(id, item)

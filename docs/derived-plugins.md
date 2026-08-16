@@ -33,6 +33,7 @@ export function apply(ctx: MyCtx): void {
 | `channels` | ✅ | 该项允许的通道子集（卡片只渲染这些复选项）。 |
 | `defaultChannels` | ✅ | 用户未配置时的默认通道。 |
 | `defaultEnabled` | ❌ | 缺省 `true`；`false` = 默认关闭（参考内置 `tool-error`）。 |
+| `defaultSound` | ❌ | 用户未配置时的默认音效预设（`none`/`ding`/`pop`/`chime`/`alert`/`custom`，缺省静音；非法值回落静音）。 |
 | `fields` | ❌ | **派生插件的配置项**（见下）。 |
 | `setup(env)` | ✅ | 激活回调：注册事件监听，`env.notify(...)` 投递通知。 |
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-notifacation-frame",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "author": "gameswu",
   "description": "DSH notification framework: unified notification event management, per-item config cards on the Settings page, built-in notifiers, and a registration API for derived plugins.",

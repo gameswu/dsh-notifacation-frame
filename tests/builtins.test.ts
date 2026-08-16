@@ -151,3 +151,20 @@ describe('内置通知 agent-error 与 agent-loop-config-start-failed', () => {
     expect(notifications[0]?.body).toContain('bad preset')
   })
 })
+
+describe('内置通知的默认音效', () => {
+  it('每个内置项都声明了合法且语义合适的默认音效', () => {
+    const expected: Record<string, string> = {
+      'session-complete': 'chime', // 任务完成 → 钟声（正向确认）
+      'ask-user-question': 'ding', // 需要用户注意 → 叮（轻柔提醒）
+      'process-crash': 'alert', // 进程崩溃 → 警报
+      'agent-error': 'alert', // 运行报错 → 警报
+      'agent-loop-config-start-failed': 'alert', // 启动失败 → 警报
+      'tool-error': 'pop', // 高频可自愈失败 → 短促轻提示
+      'dsh-update': 'ding', // 有新版本 → 叮（信息提示）
+    }
+    for (const def of builtinNotifiers) {
+      expect(def.defaultSound, def.id).toBe(expected[def.id])
+    }
+  })
+})

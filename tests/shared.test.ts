@@ -115,6 +115,37 @@ describe('resolveBlob', () => {
     const config = resolveBlob(def, { options: { n: 99 } })
     expect(config.options).toEqual({ n: 5 })
   })
+
+  it('音效缺省静音；合法预设原样保留', () => {
+    expect(resolveBlob(makeDef(undefined), undefined).sound).toBe('none')
+    expect(resolveBlob(makeDef(undefined), { sound: 'ding' }).sound).toBe('ding')
+    expect(resolveBlob(makeDef(undefined), { sound: 'bogus' }).sound).toBe('none')
+  })
+
+  it('custom 预设保留 URL；非 custom 预设清空 URL', () => {
+    const custom = resolveBlob(makeDef(undefined), { sound: 'custom', soundUrl: 'https://x/a.mp3' })
+    expect(custom.sound).toBe('custom')
+    expect(custom.soundUrl).toBe('https://x/a.mp3')
+    const ding = resolveBlob(makeDef(undefined), { sound: 'ding', soundUrl: 'https://x/a.mp3' })
+    expect(ding.soundUrl).toBe('')
+  })
+
+  it('custom 预设缺 URL 时回落静音语义（URL 空串）', () => {
+    const custom = resolveBlob(makeDef(undefined), { sound: 'custom' })
+    expect(custom.soundUrl).toBe('')
+  })
+
+  it('defaultSound 作为未配置时的回退；用户配置优先', () => {
+    const def = makeDef(undefined, { defaultSound: 'chime' })
+    expect(resolveBlob(def, undefined).sound).toBe('chime')
+    expect(resolveBlob(def, { sound: 'ding' }).sound).toBe('ding')
+    expect(resolveBlob(def, { sound: 'none' }).sound).toBe('none')
+  })
+
+  it('非法 defaultSound 回落静音', () => {
+    const def = makeDef(undefined, { defaultSound: 'bogus' })
+    expect(resolveBlob(def, undefined).sound).toBe('none')
+  })
 })
 
 describe('makeRecord', () => {
@@ -124,5 +155,20 @@ describe('makeRecord', () => {
     expect(a.id).not.toBe(b.id)
     expect(typeof a.at).toBe('number')
     expect(a.itemId).toBe('x')
+  })
+
+  it('静音 / 缺省音效不携带 sound 字段', () => {
+    expect(makeRecord({ itemId: 'x', severity: 'info', title: 't' }).sound).toBeUndefined()
+    expect(makeRecord({ itemId: 'x', severity: 'info', title: 't', sound: { preset: 'none' } }).sound).toBeUndefined()
+    expect(makeRecord({ itemId: 'x', severity: 'info', title: 't', sound: { preset: 'bogus' } }).sound).toBeUndefined()
+  })
+
+  it('内置预设携带 preset；custom 携带 URL（缺 URL 时省略）', () => {
+    const ding = makeRecord({ itemId: 'x', severity: 'info', title: 't', sound: { preset: 'ding' } })
+    expect(ding.sound).toEqual({ preset: 'ding' })
+    const custom = makeRecord({ itemId: 'x', severity: 'info', title: 't', sound: { preset: 'custom', url: 'https://x/a.mp3' } })
+    expect(custom.sound).toEqual({ preset: 'custom', url: 'https://x/a.mp3' })
+    const customEmpty = makeRecord({ itemId: 'x', severity: 'info', title: 't', sound: { preset: 'custom' } })
+    expect(customEmpty.sound).toEqual({ preset: 'custom' })
   })
 })
