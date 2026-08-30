@@ -2,6 +2,13 @@
 
 DSH 通知框架：统一管理通知事件，允许派生插件注册自己的通知项，并在设置页为每个通知项提供配置卡片。内置了会话任务完成、agent 提问、进程崩溃与若干报错事件的通知实现。
 
+> **dsh 0.2 兼容（v0.2.0）**：dsh 0.1.2-alpha.2 起移除了共享的
+> `@deepseek-ai/dsh-client-ui-primitives` 模块表条目（官方 UI 包改为各自内联原子），
+> 本插件按同一策略在 `src/client/ui.ts` 本地供应商化 Button / Input / Pill /
+> StateDot / Toast（样式只经 `--dsw-*` 主题令牌）。提问通知改为在**提问呈现时**
+> 触发：新版走 `user-questions/request` 水fall、旧版走 `tools/pre-execute`
+> 工具名过滤，同一会话 3s 内去重（不再等到用户回答完才弹）。
+
 ## 功能
 
 - **统一通知事件管理**：所有通知项（内置 + 派生插件）走同一注册表、同一配置模型、同一投递管线（通道分发 + 历史环形缓冲）。
@@ -15,7 +22,7 @@ DSH 通知框架：统一管理通知事件，允许派生插件注册自己的�
 | 通知项 | 事件 | 默认通道 | 默认音效 | 默认状态 |
 |---|---|---|---|---|
 | `session-complete` | 会话 agent 完成任务（`agent/status` running→idle，可只通知顶层会话） | web | 钟声 | 开 |
-| `ask-user-question` | agent 调用询问问题工具（`tools/result`，工具名过滤，正文可带问题） | web + system | 叮 | 开 |
+| `ask-user-question` | agent 调用询问问题工具（`user-questions/request` 呈现即触发；旧版 `tools/pre-execute` 工具名过滤，正文可带问题） | web + system | 叮 | 开 |
 | `process-crash` | dsh 进程意外中止（`uncaughtException` / `unhandledRejection` / 非零退出码） | system + log | 警报 | 开 |
 | `agent-error` | agent 的 step/turn 报错（`agent/error`） | web + log | 警报 | 开 |
 | `agent-loop-config-start-failed` | 声明式 agent 启动失败 | web + system | 警报 | 开 |
@@ -138,6 +145,7 @@ dsh-notifacation-frame/
 │   │   └── types.ts        # 宿主结构类型 + ctx.notificationFrame 增广
 │   └── client/
 │       ├── entry.ts        # 设置页卡片（settings.section）+ Toast 横幅 + WS 客户端 + 导航图标覆盖
+│       ├── ui.ts           # 本地供应商化的 DSH 原子（Button/Input/Pill/StateDot/Toast，--dsw 令牌）
 │       ├── sounds.ts       # 内置音效合成（Web Audio，零资源文件）与自定义 URL 播放
 │       └── vendor.d.ts     # *.svg?raw 模块声明
 ├── examples/

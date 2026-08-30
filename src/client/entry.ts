@@ -2,8 +2,9 @@
  * dsh-notifacation-frame · Client 入口（浏览器 bundle，由 tsdown 打包为
  * window.__ModuleLoader__.load 格式，id = dsh-notifacation-frame）。
  *
- * 两部分 UI（全部采用 DSH 原生风格原子组件 @deepseek-ai/dsh-client-ui-primitives：
- * Button / Input / Pill / StateDot / Toast，样式只经 --dsw-* 主题令牌）：
+ * 两部分 UI（控件为本地供应商化的 DSH 原子：src/client/ui.ts——Button /
+ * Input / Pill / StateDot / Toast，样式只经 --dsw-* 主题令牌；0.1.2-alpha.2
+ * 起 dsh 移除了共享 primitives 模块表条目，官方 UI 包均自行内联原子）：
  * 1. Settings → “通知” 页（settings.section）：每个通知项一张配置卡片——
  *    开关（与 dsh-plugin-vscode-sidebar 的 SideCardSection 同款结构）、
  *    通道 Pill 复选、派生插件配置项（Input / 开关 / 原生 select）、测试按钮、
@@ -15,14 +16,7 @@
  * 页面级 CSS 只保留布局与令牌着色，不再手写按钮/输入框外观。
  */
 import { createElement as h, useEffect, useState, type ReactNode } from 'react'
-import {
-  Button,
-  Input,
-  Pill,
-  StateDot,
-  Toast,
-  type StateDotState,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Pill, StateDot, Toast, type StateDotState } from './ui.js'
 import bellSvg from '../../assets/icons/bell-outline-16.svg?raw'
 import {
   SOUND_PRESETS,

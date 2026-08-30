@@ -5,7 +5,8 @@
  * - lib/client.js：CJS closure factory，经 window.__ModuleLoader__.load
  *   注册（id = 包名 dsh-notifacation-frame）。
  * - 平台模块保持 external（web shell 的模块表在运行时解析）：react 与
- *   dsh-client-ui-primitives（DSH 原生风格原子组件），其余本地源码内联。
+ *   react-dom；DSH 原子控件由 src/client/ui.ts 本地供应商化内联
+ *   （0.1.2-alpha.2 起 dsh 移除了共享 primitives 模块表条目）。
  * - `*.svg?raw` 经 svgRawPlugin 以虚拟模块内联为文本（资源文件仍独立
  *   保存在 assets/，随包发布）：rolldown 的 `?raw` 后缀在 Windows 上会把
  *   问号并入路径导致解析失败，故用与 dsh-plugin-vscode-sidebar 的
@@ -16,7 +17,7 @@ import { dirname, resolve as resolvePath } from 'node:path'
 import type { UserConfig } from 'tsdown'
 
 /** 平台模块（web shell 的模块表提供，客户端 bundle 保持 external）。 */
-const CLIENT_EXTERNALS = ['react', '@deepseek-ai/dsh-client-ui-primitives']
+const CLIENT_EXTERNALS = ['react', 'react-dom']
 
 /** A rolldown plugin as tsdown's config accepts it. */
 type BuildPlugin = NonNullable<UserConfig['plugins']>

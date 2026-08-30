@@ -149,14 +149,17 @@ const askUserQuestion: NotifierDefinition = {
       return out
     }
 
-    const off = ctx.on('tools/result', ((exec: {
-      name?: unknown
-      arguments?: unknown
-      agent?: { id?: unknown }
-    }) => {
-      if (exec?.name !== 'ask_user_question') return
-      const sessionId = typeof exec.agent?.id === 'string' ? exec.agent.id : undefined
-      const questions = questionsOf(exec.arguments)
+    // 双源触发 + 会话级去重：提问呈现的那一刻通知，而不是等用户回答完。
+    // - 新版 dsh（0.1.2+）：提问走 user-questions/request 水fall（呈现即触发）；
+    // - 旧版 dsh：ask_user_question 工具经 tools/pre-execute（派发前触发）。
+    // 两条路径都只是观察者：通知后立即 next() 放行，绝不干预提问流程。
+    const lastNotifyAt = new Map<string, number>()
+    const notify = (sessionId: string | undefined, questions: string[]): void => {
+      const key = sessionId ?? ''
+      const now = Date.now()
+      const previous = lastNotifyAt.get(key)
+      if (previous !== undefined && now - previous < 3000) return
+      lastNotifyAt.set(key, now)
       const bodyParts: string[] = []
       if (sessionId !== undefined) bodyParts.push(`会话 ${shortId(sessionId)}`)
       bodyParts.push('的 agent 正在向你提问，请查看会话并回答。')
@@ -171,8 +174,39 @@ const askUserQuestion: NotifierDefinition = {
         sessionId,
         meta: { tool: 'ask_user_question', questionCount: questions.length },
       })
+    }
+
+    const offUserQuestions = ctx.on('user-questions/request', ((request: {
+      agent?: { id?: unknown }
+      questions?: unknown
+    }, next: () => unknown) => {
+      const sessionId = typeof request?.agent?.id === 'string' ? request.agent.id : undefined
+      const questions = Array.isArray(request?.questions)
+        ? (request.questions as Array<{ question?: unknown }>)
+            .filter((entry) => entry !== null && typeof entry === 'object' && typeof entry.question === 'string')
+            .map((entry) => entry.question as string)
+            .slice(0, 3)
+        : []
+      notify(sessionId, questions)
+      return next()
     }) as (...args: never[]) => unknown)
-    return off
+
+    const offTools = ctx.on('tools/pre-execute', ((exec: {
+      name?: unknown
+      arguments?: unknown
+      agent?: { id?: unknown }
+    }, next: () => unknown) => {
+      if (exec?.name === 'ask_user_question') {
+        const sessionId = typeof exec.agent?.id === 'string' ? exec.agent.id : undefined
+        notify(sessionId, questionsOf(exec.arguments))
+      }
+      return next()
+    }) as (...args: never[]) => unknown)
+
+    return () => {
+      offUserQuestions()
+      offTools()
+    }
   },
 }
 

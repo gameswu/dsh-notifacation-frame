@@ -90,29 +90,65 @@ describe('内置通知 session-complete', () => {
 })
 
 describe('内置通知 ask-user-question', () => {
-  it('只对询问工具触发并把问题写入正文', () => {
+  it('user-questions/request 在提问呈现时即通知并放行 next', () => {
     const bus = makeBus()
     const { notifications } = activate('ask-user-question', bus, { showQuestion: true })
-    bus.emit('tools/result', { name: 'bash', agent: { id: 's9' } }, { isError: false })
-    expect(notifications).toHaveLength(0)
-    bus.emit('tools/result', {
-      name: 'ask_user_question',
+    let delegated = false
+    bus.emit('user-questions/request', {
       agent: { id: 's9' },
-      arguments: { questions: [{ id: 'q1', question: '你喜欢哪个方案？' }] },
-    }, { isError: false })
+      questions: [{ id: 'q1', question: '你喜欢哪个方案？' }],
+    }, () => {
+      delegated = true
+    })
     expect(notifications).toHaveLength(1)
     expect(notifications[0]?.severity).toBe('warning')
     expect(notifications[0]?.sessionId).toBe('s9')
     expect(notifications[0]?.body).toContain('你喜欢哪个方案？')
+    expect(delegated).toBe(true)
+  })
+
+  it('tools/pre-execute 只对询问工具触发并放行 next（旧版 dsh 路径）', () => {
+    const bus = makeBus()
+    const { notifications } = activate('ask-user-question', bus, { showQuestion: true })
+    let delegated = false
+    bus.emit('tools/pre-execute', { name: 'bash', agent: { id: 's9' } }, () => {
+      delegated = true
+    })
+    expect(notifications).toHaveLength(0)
+    bus.emit('tools/pre-execute', {
+      name: 'ask_user_question',
+      agent: { id: 's9' },
+      arguments: { questions: [{ id: 'q1', question: '你喜欢哪个方案？' }] },
+    }, () => {
+      delegated = true
+    })
+    expect(notifications).toHaveLength(1)
+    expect(notifications[0]?.body).toContain('你喜欢哪个方案？')
+    expect(delegated).toBe(true)
+  })
+
+  it('双源在同一会话 3s 内去重（新老 dsh 路径并存时不重复通知）', () => {
+    const bus = makeBus()
+    const { notifications } = activate('ask-user-question', bus, { showQuestion: true })
+    bus.emit('user-questions/request', {
+      agent: { id: 's9' },
+      questions: [{ question: '同一个问题？' }],
+    }, () => {})
+    bus.emit('tools/pre-execute', {
+      name: 'ask_user_question',
+      agent: { id: 's9' },
+      arguments: { questions: [{ question: '同一个问题？' }] },
+    }, () => {})
+    expect(notifications).toHaveLength(1)
   })
 
   it('showQuestion 关闭时正文不含问题', () => {
     const bus = makeBus()
     const { notifications } = activate('ask-user-question', bus, { showQuestion: false })
-    bus.emit('tools/result', {
-      name: 'ask_user_question',
-      arguments: { questions: [{ question: 'secret?' }] },
-    }, {})
+    bus.emit('user-questions/request', {
+      agent: { id: 's9' },
+      questions: [{ question: 'secret?' }],
+    }, () => {})
     expect(notifications[0]?.body).not.toContain('secret?')
   })
 })
