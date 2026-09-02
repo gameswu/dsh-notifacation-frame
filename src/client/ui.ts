@@ -1,9 +1,9 @@
 /**
  * dsh-notifacation-frame · 本地供应商化的 DSH 原子控件。
  *
- * 0.1.2-alpha.2 起 @deepseek-ai/dsh-client-ui-primitives 从模块表移除、
- * 由各官方 UI 包自行内联。本插件按同一策略把用到的五个原子内联进自己的
- * 客户端 bundle：Button / Input / Pill / StateDot / Toast。
+ * alpha.5 的平台基线仍提供 @deepseek-ai/dsh-client-ui-primitives；本插件
+ * 选择把用到的五个原子内联进自己的客户端 bundle（Button / Input / Pill /
+ * StateDot / Toast），保持自足并避免跨 alpha 版本的 prop 面漂移。
  *
  * API 形状与旧 primitives 的 .d.ts 契约一致，样式只经 --dsw-alias-* /
  * --dsw-static-* 主题令牌（与新版 dsh 主题同源），保证视觉与 dsh 一致。

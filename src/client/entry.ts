@@ -3,8 +3,8 @@
  * window.__ModuleLoader__.load 格式，id = dsh-notifacation-frame）。
  *
  * 两部分 UI（控件为本地供应商化的 DSH 原子：src/client/ui.ts——Button /
- * Input / Pill / StateDot / Toast，样式只经 --dsw-* 主题令牌；0.1.2-alpha.2
- * 起 dsh 移除了共享 primitives 模块表条目，官方 UI 包均自行内联原子）：
+ * Input / Pill / StateDot / Toast，样式只经 --dsw-* 主题令牌；选择自足而非
+ * 依赖共享 primitives，后者在 alpha.5 平台基线仍存在）：
  * 1. Settings → “通知” 页（settings.section）：每个通知项一张配置卡片——
  *    开关（与 dsh-plugin-vscode-sidebar 的 SideCardSection 同款结构）、
  *    通道 Pill 复选、派生插件配置项（Input / 开关 / 原生 select）、测试按钮、

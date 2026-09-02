@@ -2,12 +2,18 @@
 
 DSH 通知框架：统一管理通知事件，允许派生插件注册自己的通知项，并在设置页为每个通知项提供配置卡片。内置了会话任务完成、agent 提问、进程崩溃与若干报错事件的通知实现。
 
-> **dsh 0.2 兼容（v0.2.0）**：dsh 0.1.2-alpha.2 起移除了共享的
-> `@deepseek-ai/dsh-client-ui-primitives` 模块表条目（官方 UI 包改为各自内联原子），
-> 本插件按同一策略在 `src/client/ui.ts` 本地供应商化 Button / Input / Pill /
-> StateDot / Toast（样式只经 `--dsw-*` 主题令牌）。提问通知改为在**提问呈现时**
-> 触发：新版走 `user-questions/request` 水fall、旧版走 `tools/pre-execute`
-> 工具名过滤，同一会话 3s 内去重（不再等到用户回答完才弹）。
+> **DSH 0.1.2-alpha.5 兼容（v0.3.0）**：要求 DSH >= 0.1.2-alpha.5。
+> alpha.5 的平台基线仍提供 `@deepseek-ai/dsh-client-ui-primitives`，但本插件选择
+> 在 `src/client/ui.ts` 本地供应商化 Button / Input / Pill / StateDot / Toast
+> （样式只经 `--dsw-*` 主题令牌），让客户端 bundle 自足、避免跟随不同 alpha
+> 版本的原语 prop 面变化。客户端模块图注入
+> `@deepseek-ai/dsh-api-session-controller`（可选 `sessions.open` 通知跳转）
+> 与 `@deepseek-ai/dsh-client-ui-renderer`（`slots` 服务）。
+> `settingsNamespace` 助手自 0.1.2-alpha.2 起不再从
+> `@deepseek-ai/dsh-settings` 导出，本插件的设置命名空间直接使用字面量
+> `dsh-notifacation-frame`。提问通知在**提问呈现时**触发：新版走
+> `user-questions/request` 瀑布、旧版走 `tools/pre-execute` 工具名过滤，
+> 同一会话 3s 内去重（不再等到用户回答完才弹）。
 
 ## 功能
 
@@ -165,7 +171,7 @@ dsh-notifacation-frame/
 pnpm install
 pnpm run typecheck  # 严格模式类型检查（含示例 workspace）
 pnpm run build      # 编译宿主 + 客户端 bundle
-pnpm run test       # vitest（58 个用例：配置解析、注册表热生效、通道、内置项、入口集成）
+pnpm run test       # vitest（71 个用例：配置解析、注册表热生效、通道、内置项、入口集成）
 ```
 
 ## 文档

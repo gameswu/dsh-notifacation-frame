@@ -1,6 +1,6 @@
 {
   "name": "dsh-notifacation-frame",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "author": "gameswu",
   "description": "DSH notification framework: unified notification event management, per-item config cards on the Settings page, built-in notifiers, and a registration API for derived plugins.",
@@ -21,9 +21,8 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-renderer"
       ],
       "platform": "web"
     }
@@ -40,16 +39,19 @@
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:consumer": "pnpm run build && tsc -p tests/consumer/tsconfig.json --noEmit",
     "build": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && tsdown",
     "test": "vitest run"
   },
   "dependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-settings": "^0.1.0-rc.6",
-    "@deepseek-ai/schemastery": "^3.18.1",
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/dsh-settings": "^0.1.2-alpha.5",
+    "@deepseek-ai/schemastery": "^3.18.2",
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-api-session-controller": "^0.1.2-alpha.5",
+    "@deepseek-ai/dsh-client-ui-renderer": "^0.1.2-alpha.5",
     "@types/node": "^24.0.0",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",

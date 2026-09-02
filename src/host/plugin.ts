@@ -21,7 +21,6 @@
  *   通道（信任栅栏与 /api 网关同源），把通知与 catalog 变更推给浏览器。
  */
 import z from '@deepseek-ai/schemastery'
-import { settingsNamespace } from '@deepseek-ai/dsh-settings'
 import type { Context } from '@deepseek-ai/cordis'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { IncomingMessage } from 'node:http'
@@ -111,7 +110,7 @@ export function resolveConfig(config: Config | undefined): ResolvedConfig {
   }
 }
 
-const SETTINGS_NS = settingsNamespace('dsh-notifacation-frame')
+const SETTINGS_NS = 'dsh-notifacation-frame'
 
 /** settings 命名空间 schema：每个通知项的 blob 是开放结构（enabled /
  *  channels / options / sound / soundUrl），options 内部是完全开放的
@@ -148,7 +147,7 @@ export function apply(ctx: Context, config?: Config): void {
 
   // ── settings 命名空间（用户配置持久层 + 热生效 watch）─────────────────
   ctx.inject(['settings'], (sctx) => {
-    const settings = sctx.settings as unknown as NotifSettingsProvider
+    const settings = (sctx as unknown as { settings: NotifSettingsProvider }).settings
     const scope = settings.register<SettingsValue>(SETTINGS_NS, SettingsSchema, { base: {} })
     const face: RegistrySettingsFace = {
       getItems: () => {
