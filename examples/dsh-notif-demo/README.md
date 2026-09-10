@@ -2,7 +2,7 @@
 
 `dsh-notifacation-frame` 的派生插件示例：演示如何注册自定义通知项、声明配置项，并观察框架对配置的解析与热生效。
 
-> 兼容性：随父框架 v0.3.0 起要求 **DSH ≥ 0.1.2-alpha.5**（父包通过 workspace 依赖提供 `notificationFrame` 类型与服务）。
+> 兼容性：随父框架 v0.4.0 起要求 **DSH ≥ 0.1.5-rc.1**（父包通过 workspace 依赖提供 `notificationFrame` 类型与服务）。
 
 - `demo-turn-counter`：会话 agent 每完成 N 轮任务提醒一次（演示 `number` / `boolean` / `select` 三种字段的解析、钳制与热生效）；
 - `demo-subagent-end`：子代理结束时提醒（演示无字段的最小注册）。

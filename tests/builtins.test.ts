@@ -87,6 +87,34 @@ describe('内置通知 session-complete', () => {
     expect(notifications).toHaveLength(1)
     expect(notifications[0]?.sessionId).toBe('root-1')
   })
+
+  it('rootsOnly 开启时 roots() 之外的 teammate 子会话被过滤（Agent Teams）', () => {
+    const bus = makeBus()
+    ;(bus as unknown as { get: (name: string) => unknown }).get = (name: string) =>
+      name === 'agents'
+        ? { roots: () => [{ id: 'lead' }], list: () => [{ id: 'lead' }, { id: 'teammate-1' }] }
+        : undefined
+    const { notifications } = activate('session-complete', bus, { rootsOnly: true })
+    for (const id of ['teammate-1', 'lead']) {
+      bus.emit('agent/status', { agent: { id }, status: 'running' })
+      bus.emit('agent/status', { agent: { id }, status: 'idle' })
+    }
+    expect(notifications.map((entry) => entry.sessionId)).toEqual(['lead'])
+  })
+
+  it('关闭 rootsOnly 后 teammate 完成也会通知（显式选择）', () => {
+    const bus = makeBus()
+    ;(bus as unknown as { get: (name: string) => unknown }).get = (name: string) =>
+      name === 'agents'
+        ? { roots: () => [{ id: 'lead' }], list: () => [{ id: 'lead' }, { id: 'teammate-1' }] }
+        : undefined
+    const { notifications } = activate('session-complete', bus, { rootsOnly: false })
+    for (const id of ['teammate-1', 'lead']) {
+      bus.emit('agent/status', { agent: { id }, status: 'running' })
+      bus.emit('agent/status', { agent: { id }, status: 'idle' })
+    }
+    expect(notifications.map((entry) => entry.sessionId)).toEqual(['teammate-1', 'lead'])
+  })
 })
 
 describe('内置通知 ask-user-question', () => {

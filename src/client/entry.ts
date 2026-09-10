@@ -4,7 +4,7 @@
  *
  * 两部分 UI（控件为本地供应商化的 DSH 原子：src/client/ui.ts——Button /
  * Input / Pill / StateDot / Toast，样式只经 --dsw-* 主题令牌；选择自足而非
- * 依赖共享 primitives，后者在 alpha.5 平台基线仍存在）：
+ * 依赖共享 primitives，后者在 0.1.5 平台基线仍存在）：
  * 1. Settings → “通知” 页（settings.section）：每个通知项一张配置卡片——
  *    开关（与 dsh-plugin-vscode-sidebar 的 SideCardSection 同款结构）、
  *    通道 Pill 复选、派生插件配置项（Input / 开关 / 原生 select）、测试按钮、
@@ -27,6 +27,7 @@ import {
   type NotificationSeverity,
 } from '../shared.js'
 import { playSound } from './sounds.js'
+import { createSessionOpener, type NotificationSessionsFace } from './session-open.js'
 
 /** Cordis context subset the plugin face needs. */
 interface PluginCtx {
@@ -722,10 +723,12 @@ export function apply(ctx: PluginCtx): void {
     }
   }, 'dsh-notifacation-frame: settings-nav icon')
 
-  const sessions = ctx.get('sessions') as { open?(id: string): void } | undefined
-  const openSession = sessions?.open !== undefined
-    ? (id: string) => sessions.open?.(id)
-    : undefined
+  // 0.1.5：teammate 等子会话走 subagentAddress -> openSubagent；未知/已失效
+  // 的会话安全降级为 no-op（见 session-open.ts）。
+  const sessions = ctx.get('sessions') as NotificationSessionsFace | undefined
+  const openSession = createSessionOpener(sessions, (message, error) => {
+    console.warn(`[dsh-notifacation-frame] ${message}:`, error)
+  })
 
   // 通知横幅（DSH 原生 Toast 的持有者；本槽位组件只负责队列，横幅自身 portal 到顶层）。
   ctx.slots.inject('shell.overlay', () =>
